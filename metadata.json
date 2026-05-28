@@ -1,0 +1,6 @@
+{
+  "name": "Global Invest",
+  "description": "Plateforme d'investissement futuriste, sécurisée et performante avec tableau de bord dynamique, plans VIP, parrainage multiniveau et administration.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
