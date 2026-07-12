@@ -10,9 +10,10 @@ import { User, Transaction, Product, BonusCode, GlobalNotification, AdminStats, 
 
 interface AdminPanelProps {
   onTriggerRefresh: () => void;
+  onTabChange?: (tab: 'home' | 'products' | 'referrals' | 'profile') => void;
 }
 
-export default function AdminPanel({ onTriggerRefresh }: AdminPanelProps) {
+export default function AdminPanel({ onTriggerRefresh, onTabChange }: AdminPanelProps) {
   // Lists & States
   const [users, setUsers] = useState<User[]>([]);
   const [transactions, setTransactions] = useState<Transaction[]>([]);
@@ -53,6 +54,7 @@ export default function AdminPanel({ onTriggerRefresh }: AdminPanelProps) {
   const [prodDailyRev, setProdDailyRev] = useState('');
   const [prodDays, setProdDays] = useState('30');
   const [prodBadge, setProdBadge] = useState('VIP');
+  const [prodCategory, setProdCategory] = useState<'simple' | 'activity'>('simple');
 
   // Form entries: bonus generation
   const [bonusString, setBonusString] = useState('');
@@ -100,6 +102,30 @@ export default function AdminPanel({ onTriggerRefresh }: AdminPanelProps) {
       showToast('err', err.message || 'Liaison administrative refusée.');
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleToggleActivities = async () => {
+    setActionProcessing(true);
+    try {
+      const response = await fetch('/api/admin/settings/toggle-activities', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${localStorage.getItem('gi_session_token')}`
+        }
+      });
+      const resData = await response.json();
+      if (!response.ok) {
+        throw new Error(resData.error || "Erreur lors du changement de statut des produits d'activités.");
+      }
+      showToast('success', resData.message);
+      fetchAdminData();
+      onTriggerRefresh(); // refresh the main dashboard data as well so the main app knows
+    } catch (e: any) {
+      showToast('err', e.message || 'Action impossible.');
+    } finally {
+      setActionProcessing(false);
     }
   };
 
@@ -198,8 +224,8 @@ export default function AdminPanel({ onTriggerRefresh }: AdminPanelProps) {
   };
 
   // Saved VIP investment contract (Create or Edit)
-  const handleAddProduct = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const handleAddProduct = async (e?: React.FormEvent) => {
+    if (e) e.preventDefault();
     if (!prodName || !prodPrice || !prodDailyRev || !prodDays) return;
 
     setActionProcessing(true);
@@ -216,7 +242,8 @@ export default function AdminPanel({ onTriggerRefresh }: AdminPanelProps) {
           price: prodPrice,
           dailyRevenue: prodDailyRev,
           durationDays: prodDays,
-          badge: prodBadge
+          badge: prodBadge,
+          category: prodCategory
         })
       });
 
@@ -232,8 +259,12 @@ export default function AdminPanel({ onTriggerRefresh }: AdminPanelProps) {
       setProdDailyRev('');
       setProdDays('30');
       setProdBadge('VIP');
+      setProdCategory('simple');
       fetchAdminData();
       onTriggerRefresh();
+      if (onTabChange) {
+        onTabChange('home');
+      }
 
     } catch (e: any) {
       showToast('err', e.message || 'Le produit n’a pas pu être enregistré.');
@@ -250,6 +281,7 @@ export default function AdminPanel({ onTriggerRefresh }: AdminPanelProps) {
     setProdDailyRev(prod.dailyRevenue.toString());
     setProdDays(prod.durationDays.toString());
     setProdBadge(prod.badge || 'VIP');
+    setProdCategory(prod.category || 'simple');
   };
 
   // Delete VIP product from catalog definition
@@ -280,8 +312,8 @@ export default function AdminPanel({ onTriggerRefresh }: AdminPanelProps) {
   };
 
   // Generate unique promo code manually
-  const handleGenerateBonus = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const handleGenerateBonus = async (e?: React.FormEvent) => {
+    if (e) e.preventDefault();
     if (!bonusString || !bonusVal || !bonusMaxUses) return;
 
     setActionProcessing(true);
@@ -340,8 +372,8 @@ export default function AdminPanel({ onTriggerRefresh }: AdminPanelProps) {
   };
 
   // Push broadcast announcement notification
-  const handleSendNotification = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const handleSendNotification = async (e?: React.FormEvent) => {
+    if (e) e.preventDefault();
     if (!notifTitle || !notifMsg) return;
 
     setActionProcessing(true);
@@ -436,6 +468,9 @@ export default function AdminPanel({ onTriggerRefresh }: AdminPanelProps) {
   };
 
   // Filter listings
+  const simpleProducts = products.filter(p => !p.category || p.category === 'simple');
+  const activityProducts = products.filter(p => p.category === 'activity');
+
   const filteredUsers = users.filter(u => 
     u.fullName.toLowerCase().includes(searchQuery.toLowerCase()) || 
     u.phone.includes(searchQuery)
@@ -460,7 +495,7 @@ export default function AdminPanel({ onTriggerRefresh }: AdminPanelProps) {
   });
 
   return (
-    <div className="space-y-6 text-white pb-20" id="admin-panel-tab">
+    <div className="space-y-6 text-neutral-800 pb-20" id="admin-panel-tab">
       
       {/* High Security Admin PIN Verification Modal Overlay */}
       <AnimatePresence>
@@ -476,19 +511,19 @@ export default function AdminPanel({ onTriggerRefresh }: AdminPanelProps) {
               initial={{ scale: 0.95, opacity: 0, y: 15 }}
               animate={{ scale: 1, opacity: 1, y: 0 }}
               exit={{ scale: 0.95, opacity: 0, y: 15 }}
-              className="bg-[#0e1329] border-2 border-orange-500/40 rounded-3xl w-full max-w-sm p-6 shadow-2xl relative text-center space-y-5"
+              className="bg-white border-2 border-orange-500/30 rounded-3xl w-full max-w-sm p-6 shadow-2xl relative text-center space-y-5"
             >
               <div className="flex flex-col items-center">
-                <div className="p-3 bg-orange-600/10 border border-orange-500/20 text-orange-400 rounded-2xl mb-3 animate-pulse">
+                <div className="p-3 bg-orange-500/10 border border-orange-500/20 text-orange-600 rounded-2xl mb-3 animate-pulse">
                   <Lock className="h-6 w-6" />
                 </div>
-                <h3 className="font-display font-extrabold text-sm text-white tracking-tight uppercase">
+                <h3 className="font-display font-extrabold text-sm text-neutral-900 tracking-tight uppercase">
                   AUTORISATION ADMINISATRATIVE REQUISE
                 </h3>
-                <p className="text-[10px] text-gray-400 font-mono mt-1">
+                <p className="text-[10px] text-neutral-500 font-mono mt-1">
                   Confirmation PIN demandée pour :
                 </p>
-                <span className="text-xs text-orange-400 font-mono font-bold mt-0.5 px-2 bg-orange-500/10 border border-orange-500/20 rounded-md">
+                <span className="text-xs text-orange-600 font-mono font-bold mt-0.5 px-2 bg-orange-500/10 border border-orange-500/20 rounded-md">
                   {requirePinModal.actionName}
                 </span>
               </div>
@@ -506,13 +541,13 @@ export default function AdminPanel({ onTriggerRefresh }: AdminPanelProps) {
                       if (pinError) setPinError('');
                     }}
                     onKeyDown={(e) => e.key === 'Enter' && handleVerifyAdminPin()}
-                    className="w-full text-center px-4 py-2 bg-[#050814] border border-white/10 rounded-xl focus:outline-none focus:border-orange-500/50 text-white font-bold tracking-widest text-base"
+                    className="w-full text-center px-4 py-2 bg-neutral-50 border border-orange-500/10 rounded-xl focus:outline-none focus:border-orange-500 text-neutral-800 font-bold tracking-widest text-base"
                   />
                   <button
                     id="btn-toggle-pin-reveal"
                     type="button"
                     onClick={() => setShowPin(!showPin)}
-                    className="absolute inset-y-0 right-3 flex items-center text-gray-400 hover:text-white"
+                    className="absolute inset-y-0 right-3 flex items-center text-neutral-400 hover:text-neutral-700"
                   >
                     {showPin ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                   </button>
@@ -536,14 +571,14 @@ export default function AdminPanel({ onTriggerRefresh }: AdminPanelProps) {
                     setRequirePinModal(null);
                     setEnteredPin('');
                   }}
-                  className="px-4 py-2 border border-white/10 hover:bg-white/5 font-mono text-xs text-slate-400 rounded-xl cursor-pointer"
+                  className="px-4 py-2 border border-orange-500/10 hover:bg-neutral-50 font-mono text-xs text-neutral-500 rounded-xl cursor-pointer"
                 >
                   Annuler
                 </button>
                 <button
                   id="btn-verify-pin-modal"
                   onClick={handleVerifyAdminPin}
-                  className="px-4 py-2 bg-orange-600 hover:bg-orange-500 font-mono text-xs font-bold text-white rounded-xl shadow-lg shadow-orange-900/20 cursor-pointer"
+                  className="px-4 py-2 bg-orange-500 hover:bg-orange-600 font-mono text-xs font-bold text-white rounded-xl shadow-md cursor-pointer"
                 >
                   Autoriser
                 </button>
@@ -572,17 +607,17 @@ export default function AdminPanel({ onTriggerRefresh }: AdminPanelProps) {
       </AnimatePresence>
 
       {/* Admin central section navigation header */}
-      <div className="flex flex-col xl:flex-row justify-between xl:items-center gap-4 border-b border-white/5 pb-4">
+      <div className="flex flex-col xl:flex-row justify-between xl:items-center gap-4 border-b border-orange-500/10 pb-4">
         <div>
-          <h2 className="font-display font-extrabold text-xl tracking-tight text-white flex items-center">
-            <Shield className="h-5 w-5 text-blue-500 mr-2" />
+          <h2 className="font-display font-extrabold text-xl tracking-tight text-neutral-900 flex items-center">
+            <Shield className="h-5 w-5 text-orange-500 mr-2" />
             PANNEAU D’ADMINISTRATION SÉCURISÉ
           </h2>
-          <p className="text-[10px] text-gray-400 font-mono text-glow-blue uppercase">CONTRÔLE ADMINISTRATIF HAUTEMENT SÉCURISÉ — MULTI-RÉGIONAL</p>
+          <p className="text-[10px] text-orange-600 font-mono text-glow-orange uppercase">CONTRÔLE ADMINISTRATIF HAUTEMENT SÉCURISÉ — MULTI-RÉGIONAL</p>
         </div>
 
         {/* Console tab selectors */}
-        <div className="flex flex-wrap gap-1 bg-[#0a0f20]/60 p-1 rounded-xl border border-white/5" id="nav-admin-tabs">
+        <div className="flex flex-wrap gap-1 bg-neutral-50 p-1 rounded-xl border border-orange-500/10" id="nav-admin-tabs">
           {(['stats', 'users', 'transactions', 'products', 'bonus', 'notifications', 'security'] as const).map((tab) => (
             <button
               key={tab}
@@ -590,8 +625,8 @@ export default function AdminPanel({ onTriggerRefresh }: AdminPanelProps) {
               onClick={() => { setAdminViewTab(tab); setSearchQuery(''); }}
               className={`px-3 py-1.5 rounded-lg text-[10px] font-mono tracking-tight font-bold transition-all cursor-pointer ${
                 adminViewTab === tab 
-                  ? tab === 'security' ? 'bg-orange-600 text-white' : 'bg-blue-600 text-white' 
-                  : 'text-gray-400 hover:text-white hover:bg-white/5'
+                  ? 'bg-orange-500 text-white' 
+                  : 'text-neutral-500 hover:text-orange-600 hover:bg-orange-500/5'
               }`}
             >
               {tab === 'stats' 
@@ -601,7 +636,7 @@ export default function AdminPanel({ onTriggerRefresh }: AdminPanelProps) {
                   : tab === 'transactions' 
                     ? 'Demandes' 
                     : tab === 'products' 
-                      ? 'Plans VIP' 
+                      ? "Produits d'Activités" 
                       : tab === 'bonus' 
                         ? 'Codes Cadeaux' 
                         : tab === 'notifications'
@@ -636,7 +671,7 @@ export default function AdminPanel({ onTriggerRefresh }: AdminPanelProps) {
 
                 {/* Metric 2 */}
                 <div className="glass-panel p-4 rounded-2xl flex flex-col justify-between">
-                  <span className="text-[9px] font-mono text-slate-400 uppercase tracking-wider block text-emerald-400">Total Dépôts</span>
+                  <span className="text-[9px] font-mono text-slate-400 uppercase tracking-wider block text-emerald-400">Total Recharges</span>
                   <div className="my-2">
                     <p className="text-xl sm:text-2xl font-bold font-mono text-emerald-400">+{stats.totalDeposits.toLocaleString()} F</p>
                     <p className="text-[9px] text-gray-500">Flux d’entrées approuvé</p>
@@ -717,7 +752,7 @@ export default function AdminPanel({ onTriggerRefresh }: AdminPanelProps) {
                 {/* SVG Chart 2: Payout capital stream flow */}
                 <div className="glass-panel p-4 sm:p-5 rounded-3xl space-y-4">
                   <h4 className="text-xs font-mono font-bold uppercase tracking-wider text-slate-400 flex items-center">
-                    <TrendingUp className="h-4 w-4 mr-1.5 text-emerald-400" /> Rentabilité active & Dépôts sécurisés
+                    <TrendingUp className="h-4 w-4 mr-1.5 text-emerald-400" /> Rentabilité active & Recharges sécurisées
                   </h4>
 
                   <div className="h-48 w-full bg-[#050814]/50 border border-white/5 rounded-2xl p-4 flex items-end justify-between font-mono text-[9px]">
@@ -740,6 +775,67 @@ export default function AdminPanel({ onTriggerRefresh }: AdminPanelProps) {
                   </div>
                 </div>
               </div>
+
+              {/* SYSTEM ADMINISTRATIVE LOCKS / CONTROLS */}
+              <div className="glass-panel p-5 rounded-3xl border border-orange-500/20 space-y-4" id="system-controls-panel">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center space-x-2">
+                    <Shield className="h-5 w-5 text-orange-500" />
+                    <div>
+                      <h4 className="text-xs font-mono font-bold uppercase tracking-wider text-white">Contrôles Globaux de la Plateforme</h4>
+                      <p className="text-[10px] text-neutral-400">Verrouiller ou ouvrir dynamiquement des fonctionnalités pour tous les utilisateurs</p>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
+                  <div className="p-4 bg-neutral-900/40 border border-orange-500/10 rounded-2xl flex flex-col justify-between space-y-3">
+                    <div>
+                      <span className="text-[10px] font-mono text-orange-500 uppercase tracking-wider font-bold">PRODUITS D'ACTIVITÉS</span>
+                      <p className="text-[10px] text-neutral-400 mt-1">
+                        Si "OUVERT", les utilisateurs peuvent acheter les produits d'activités. Si "BLOQUÉ", ces produits sont marqués suspendus et incassables.
+                      </p>
+                    </div>
+
+                    <div className="flex items-center justify-between pt-2 border-t border-white/5">
+                      <span className="text-[10px] font-mono text-neutral-300">
+                        Statut : {stats.activityProductsBlocked ? (
+                          <span className="text-rose-400 font-bold uppercase">🔴 BLOQUÉ</span>
+                        ) : (
+                          <span className="text-emerald-400 font-bold uppercase">🟢 OUVERT</span>
+                        )}
+                      </span>
+
+                      <button
+                        id="btn-toggle-activities-ctrl"
+                        disabled={actionProcessing}
+                        onClick={handleToggleActivities}
+                        className={`px-3 py-1.5 rounded-xl text-[10px] font-mono font-bold tracking-tight transition-all cursor-pointer ${
+                          stats.activityProductsBlocked 
+                            ? 'bg-emerald-500 hover:bg-emerald-400 text-neutral-900' 
+                            : 'bg-rose-500/20 hover:bg-rose-600 hover:text-white border border-rose-500/30 text-rose-400'
+                        }`}
+                      >
+                        {actionProcessing ? 'Traitement...' : stats.activityProductsBlocked ? 'Ouvrir les activités' : 'Bloquer les activités'}
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="p-4 bg-neutral-900/40 border border-orange-500/10 rounded-2xl flex flex-col justify-between space-y-3">
+                    <div>
+                      <span className="text-[10px] font-mono text-blue-400 uppercase tracking-wider font-bold">PIN DE SÉCURITÉ</span>
+                      <p className="text-[10px] text-neutral-400 mt-1">
+                        Les transactions de recharges et retraits sont sécurisées par cryptage et le code PIN de contrôle administratif actuel.
+                      </p>
+                    </div>
+                    <div className="pt-2 border-t border-white/5 text-[9px] font-mono text-neutral-400 flex justify-between items-center">
+                      <span>PIN Actif :</span>
+                      <span className="font-bold text-white bg-blue-500/10 border border-blue-500/20 px-1.5 py-0.5 rounded">{stats.adminSecurityPin || '2026'}</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
             </div>
           )}
 
@@ -895,7 +991,7 @@ export default function AdminPanel({ onTriggerRefresh }: AdminPanelProps) {
                                 : 'bg-[#050814] border-white/5 text-gray-400 hover:text-white'
                             }`}
                           >
-                            Dépôt standard (Balance)
+                            Recharge standard (Balance)
                           </button>
                           <button
                             id="btn-select-action-bonus"
@@ -1081,13 +1177,26 @@ export default function AdminPanel({ onTriggerRefresh }: AdminPanelProps) {
               <div className="glass-panel p-5 rounded-3xl space-y-4 xl:col-span-1 h-fit border border-white/5">
                 <h3 className="font-display font-bold text-sm text-white flex items-center">
                   <Plus className="h-4.5 w-4.5 mr-1 text-blue-500 animate-spin" style={{ animationDuration: '6s' }} /> 
-                  {editingProductId ? "Modifier le plan VIP existant" : "Ajouter un plan VIP"}
+                  {editingProductId ? "Modifier le Produit" : "Ajouter un Produit / Activité"}
                 </h3>
 
                 <form onSubmit={handleAddProduct} className="space-y-3 font-mono text-xs text-gray-300" id="product-register-form">
+                  <div className="space-y-1 font-sans">
+                    <label className="text-[10px] text-gray-400 block uppercase font-mono">Nom du Produit / Activité</label>
+                    <input id="prod-form-name" type="text" required placeholder="Ex: Élevage de Volailles VIP" value={prodName} onChange={(e) => setProdName(e.target.value)} className="w-full px-3 py-2 bg-[#050814]/80 border border-white/10 rounded-xl focus:border-blue-500 focus:outline-none" />
+                  </div>
+
                   <div className="space-y-1">
-                    <label className="text-[10px] text-gray-400 block uppercase">Nom du plan VIP</label>
-                    <input id="prod-form-name" type="text" required placeholder="Ex: Plan VIP 7" value={prodName} onChange={(e) => setProdName(e.target.value)} className="w-full px-3 py-2 bg-[#050814]/80 border border-white/10 rounded-xl focus:border-blue-500 focus:outline-none" />
+                    <label className="text-[10px] text-gray-400 block uppercase">Type / Catégorie du produit</label>
+                    <select 
+                      id="prod-form-category" 
+                      value={prodCategory} 
+                      onChange={(e) => setProdCategory(e.target.value as 'simple' | 'activity')}
+                      className="w-full px-3 py-2 bg-[#050814]/80 border border-white/10 rounded-xl focus:border-blue-500 focus:outline-none text-white font-sans text-xs"
+                    >
+                      <option value="simple">Produit Simple (Standard)</option>
+                      <option value="activity">Produit d'Activité (Élevage / Agriculture)</option>
+                    </select>
                   </div>
 
                   <div className="space-y-1">
@@ -1123,6 +1232,7 @@ export default function AdminPanel({ onTriggerRefresh }: AdminPanelProps) {
                           setProdDailyRev('');
                           setProdDays('30');
                           setProdBadge('VIP');
+                          setProdCategory('simple');
                         }}
                         className="w-full py-2.5 bg-slate-800 border border-white/10 font-bold hover:bg-slate-700 text-white rounded-xl cursor-pointer"
                       >
@@ -1134,10 +1244,7 @@ export default function AdminPanel({ onTriggerRefresh }: AdminPanelProps) {
                       onClick={(e) => {
                         e.preventDefault();
                         if (!prodName || !prodPrice || !prodDailyRev || !prodDays) return;
-                        executeProtectedAction(
-                          editingProductId ? `Modifier le produit VIP catalogué ${prodName}` : `Ajouter le nouveau produit VIP ${prodName}`, 
-                          () => handleAddProduct(e)
-                        );
+                        handleAddProduct();
                       }}
                       className={`py-2.5 bg-blue-600 hover:bg-blue-500 font-bold text-white rounded-xl shadow-md cursor-pointer ${editingProductId ? 'col-span-1' : 'col-span-2'}`}
                     >
@@ -1148,58 +1255,126 @@ export default function AdminPanel({ onTriggerRefresh }: AdminPanelProps) {
               </div>
 
               {/* View current VIP offerings */}
-              <div className="xl:col-span-2 space-y-3" id="catalog-offerings">
-                <h3 className="font-display font-medium text-xs text-gray-400 tracking-wider uppercase">Contrats de Plans VIP en catalogue ({products.length})</h3>
+              <div className="xl:col-span-2 space-y-6" id="catalog-offerings">
                 
+                {/* 1. Produits Simples */}
                 <div className="space-y-2">
-                  {products.map((p) => (
-                    <div 
-                      key={p.id} 
-                      className="p-4 bg-slate-900/40 border border-white/5 rounded-2xl flex justify-between items-center text-xs font-mono"
-                      id={`prod-node-admin-${p.id}`}
-                    >
-                      <div>
-                        <div className="flex items-center space-x-2">
-                          <h4 className="font-bold text-white font-display text-sm">{p.name}</h4>
-                          <span className="bg-[#0a0f20] px-1.5 py-0.5 rounded text-[8px] text-blue-400 font-bold border border-blue-500/20 uppercase">{p.badge}</span>
-                        </div>
-                        <p className="text-gray-400 mt-1 text-[10px]">
-                          Coût : <span className="text-white font-bold">{p.price.toLocaleString()} F</span> — Rendement : <span className="text-emerald-400 font-bold">+{p.dailyRevenue.toLocaleString()} F / J</span> ({p.durationDays}J)
-                        </p>
-                      </div>
-
-                      <div className="flex items-center space-x-2.5 text-right font-mono text-[10px]">
+                  <h3 className="font-display font-medium text-xs text-blue-400 tracking-wider uppercase flex items-center">
+                    <span className="w-1.5 h-1.5 rounded-full bg-blue-500 mr-2"></span>
+                    Produits Simples ({simpleProducts.length})
+                  </h3>
+                  
+                  {simpleProducts.length === 0 ? (
+                    <p className="text-gray-500 text-xs italic font-mono p-3 bg-slate-900/10 border border-dashed border-white/5 rounded-2xl">Aucun produit simple configuré.</p>
+                  ) : (
+                    simpleProducts.map((p) => (
+                      <div 
+                        key={p.id} 
+                        className="p-4 bg-slate-900/40 border border-white/5 hover:border-blue-500/20 rounded-2xl flex justify-between items-center text-xs font-mono"
+                        id={`prod-node-admin-${p.id}`}
+                      >
                         <div>
-                          <span>Revenus cumulés : <span className="text-blue-400 font-bold">+{p.totalRevenue.toLocaleString()} F</span></span>
+                          <div className="flex items-center space-x-2">
+                            <h4 className="font-bold text-white font-display text-sm">{p.name}</h4>
+                            <span className="bg-[#0a0f20] px-1.5 py-0.5 rounded text-[8px] text-blue-400 font-bold border border-blue-500/20 uppercase">{p.badge}</span>
+                          </div>
+                          <p className="text-gray-400 mt-1 text-[10px]">
+                            Coût d'activation : <span className="text-white font-bold">{p.price.toLocaleString()} F</span> — Rendement : <span className="text-emerald-400 font-bold">+{p.dailyRevenue.toLocaleString()} F / J</span> ({p.durationDays}J)
+                          </p>
                         </div>
 
-                        <div className="flex space-x-1">
-                          <button
-                            id={`btn-edit-prod-${p.id}`}
-                            onClick={() => handleLoadProductToEdit(p)}
-                            className="p-1 px-2.5 bg-[#0a0f20] border border-white/5 text-gray-300 hover:text-white hover:border-blue-500/30 rounded-lg cursor-pointer"
-                            title="Modifier ce plan VIP"
-                          >
-                            Éditer
-                          </button>
-                          <button
-                            id={`btn-delete-prod-${p.id}`}
-                            onClick={() => {
-                              executeProtectedAction(
-                                `SUPPRIMER DEFINITIVEMENT le plan d'investissement catalogue : ${p.name}`,
-                                () => handleDeleteProduct(p.id)
-                              );
-                            }}
-                            className="p-1.5 bg-rose-500/10 border border-rose-500/20 hover:bg-rose-600 hover:text-white text-rose-400 rounded-lg cursor-pointer"
-                            title="Supprimer définitivement"
-                          >
-                            <Trash2 className="h-3.5 w-3.5" />
-                          </button>
+                        <div className="flex items-center space-x-2.5 text-right font-mono text-[10px]">
+                          <div>
+                            <span>Revenus cumulés : <span className="text-blue-400 font-bold">+{p.totalRevenue.toLocaleString()} F</span></span>
+                          </div>
+
+                          <div className="flex space-x-1">
+                            <button
+                              id={`btn-edit-prod-${p.id}`}
+                              onClick={() => handleLoadProductToEdit(p)}
+                              className="p-1 px-2.5 bg-[#0a0f20] border border-white/5 text-gray-300 hover:text-white hover:border-blue-500/30 rounded-lg cursor-pointer"
+                              title="Modifier ce produit"
+                            >
+                              Éditer
+                            </button>
+                            <button
+                              id={`btn-delete-prod-${p.id}`}
+                              onClick={() => {
+                                if (window.confirm(`Voulez-vous vraiment supprimer définitivement le produit simple : ${p.name} ?`)) {
+                                  handleDeleteProduct(p.id);
+                                }
+                              }}
+                              className="p-1.5 bg-rose-500/10 border border-rose-500/20 hover:bg-rose-600 hover:text-white text-rose-400 rounded-lg cursor-pointer"
+                              title="Supprimer définitivement"
+                            >
+                              <Trash2 className="h-3.5 w-3.5" />
+                            </button>
+                          </div>
                         </div>
                       </div>
-                    </div>
-                  ))}
+                    ))
+                  )}
                 </div>
+
+                {/* 2. Produits d'Activités */}
+                <div className="space-y-2">
+                  <h3 className="font-display font-medium text-xs text-orange-400 tracking-wider uppercase flex items-center">
+                    <span className="w-1.5 h-1.5 rounded-full bg-orange-500 mr-2 animate-pulse"></span>
+                    Produits d'Activités ({activityProducts.length})
+                  </h3>
+                  
+                  {activityProducts.length === 0 ? (
+                    <p className="text-gray-500 text-xs italic font-mono p-3 bg-slate-900/10 border border-dashed border-white/5 rounded-2xl">Aucun produit d'activité configuré.</p>
+                  ) : (
+                    activityProducts.map((p) => (
+                      <div 
+                        key={p.id} 
+                        className="p-4 bg-slate-900/40 border border-white/5 hover:border-orange-500/20 rounded-2xl flex justify-between items-center text-xs font-mono"
+                        id={`prod-node-admin-${p.id}`}
+                      >
+                        <div>
+                          <div className="flex items-center space-x-2">
+                            <h4 className="font-bold text-white font-display text-sm">{p.name}</h4>
+                            <span className="bg-[#0a0f20] px-1.5 py-0.5 rounded text-[8px] text-orange-400 font-bold border border-orange-500/20 uppercase">{p.badge}</span>
+                          </div>
+                          <p className="text-gray-400 mt-1 text-[10px]">
+                            Coût d'activation : <span className="text-white font-bold">{p.price.toLocaleString()} F</span> — Rendement : <span className="text-emerald-400 font-bold">+{p.dailyRevenue.toLocaleString()} F / J</span> ({p.durationDays}J)
+                          </p>
+                        </div>
+
+                        <div className="flex items-center space-x-2.5 text-right font-mono text-[10px]">
+                          <div>
+                            <span>Revenus cumulés : <span className="text-blue-400 font-bold">+{p.totalRevenue.toLocaleString()} F</span></span>
+                          </div>
+
+                          <div className="flex space-x-1">
+                            <button
+                              id={`btn-edit-prod-${p.id}`}
+                              onClick={() => handleLoadProductToEdit(p)}
+                              className="p-1 px-2.5 bg-[#0a0f20] border border-white/5 text-gray-300 hover:text-white hover:border-blue-500/30 rounded-lg cursor-pointer"
+                              title="Modifier cette activité"
+                            >
+                              Éditer
+                            </button>
+                            <button
+                              id={`btn-delete-prod-${p.id}`}
+                              onClick={() => {
+                                if (window.confirm(`Voulez-vous vraiment supprimer définitivement l'activité : ${p.name} ?`)) {
+                                  handleDeleteProduct(p.id);
+                                }
+                              }}
+                              className="p-1.5 bg-rose-500/10 border border-rose-500/20 hover:bg-rose-600 hover:text-white text-rose-400 rounded-lg cursor-pointer"
+                              title="Supprimer définitivement"
+                            >
+                              <Trash2 className="h-3.5 w-3.5" />
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                    ))
+                  )}
+                </div>
+
               </div>
 
             </div>
@@ -1258,7 +1433,7 @@ export default function AdminPanel({ onTriggerRefresh }: AdminPanelProps) {
                       if (!bonusString || !bonusVal || !bonusMaxUses) return;
                       executeProtectedAction(
                         `Générer le code promo manuel ${bonusString.trim().toUpperCase()}`,
-                        () => handleGenerateBonus(e)
+                        () => handleGenerateBonus()
                       );
                     }}
                     className="w-full py-2.5 bg-yellow-500 hover:bg-yellow-400 text-black font-bold font-mono transition-all rounded-xl shadow-md cursor-pointer mt-4"
@@ -1351,7 +1526,7 @@ export default function AdminPanel({ onTriggerRefresh }: AdminPanelProps) {
                       if (!notifTitle || !notifMsg) return;
                       executeProtectedAction(
                         `Diffuser la notification globale: "${notifTitle.trim()}"`,
-                        () => handleSendNotification(e)
+                        () => handleSendNotification()
                       );
                     }}
                     className="w-full py-3 bg-blue-600 hover:bg-blue-500 font-bold font-mono transition-all text-white rounded-xl shadow-md cursor-pointer mt-4"

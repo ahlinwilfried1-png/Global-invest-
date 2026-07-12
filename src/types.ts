@@ -30,6 +30,7 @@ export interface Product {
   totalRevenue: number;
   badge: string;
   isActive: boolean;
+  category?: 'simple' | 'activity';
 }
 
 export interface Investment {
@@ -100,6 +101,7 @@ export interface DashboardData {
     level3: ReferralNode[];
     totalEarnings: number;
   };
+  activityProductsBlocked?: boolean;
 }
 
 export interface SecurityLog {
@@ -136,4 +138,5 @@ export interface AdminStats {
   logs: SecurityLog[];
   fraudAlerts: AntiFraudAlert[];
   adminSecurityPin: string;
+  activityProductsBlocked?: boolean;
 }

@@ -100,9 +100,9 @@ export default function App() {
 
   if (authChecking) {
     return (
-      <div className="min-h-screen bg-[#0a0a0c] bg-cyber-gradient flex flex-col justify-center items-center text-white font-mono text-xs space-y-3" id="app-loading-gate">
-        <RefreshCw className="h-6 w-6 animate-spin text-blue-500" />
-        <p className="tracking-widest uppercase">Global Invest Security Gate...</p>
+      <div className="min-h-screen bg-[#fcfbf9] bg-cyber-gradient flex flex-col justify-center items-center text-neutral-800 font-mono text-xs space-y-3" id="app-loading-gate">
+        <RefreshCw className="h-6 w-6 animate-spin text-orange-500" />
+        <p className="tracking-widest uppercase text-neutral-600">iAgri Security Gate...</p>
       </div>
     );
   }
@@ -113,26 +113,26 @@ export default function App() {
   }
 
   return (
-    <div className="min-h-screen bg-[#0a0a0c] bg-cyber-gradient flex flex-col relative overflow-hidden" id="app-viewport">
+    <div className="min-h-screen bg-[#fcfbf9] bg-cyber-gradient flex flex-col relative overflow-hidden" id="app-viewport">
       {/* Background Accent Lights */}
-      <div className="absolute -bottom-48 -left-48 w-96 h-96 bg-blue-600/5 rounded-full blur-[100px] pointer-events-none"></div>
-      <div className="absolute -top-48 right-0 w-96 h-96 bg-indigo-600/5 rounded-full blur-[100px] pointer-events-none"></div>
+      <div className="absolute -bottom-48 -left-48 w-96 h-96 bg-orange-500/5 rounded-full blur-[100px] pointer-events-none"></div>
+      <div className="absolute -top-48 right-0 w-96 h-96 bg-amber-500/5 rounded-full blur-[100px] pointer-events-none"></div>
       
       {/* Dynamic Upper Notification Ticker Banner */}
       <NotificationBanner notifications={data.notifications} />
 
       {/* Primary Global App Header */}
-      <header className="sticky top-0 z-40 bg-[#0d0d12]/80 backdrop-blur-md border-b border-white/5 py-3 px-4 sm:px-6 flex items-center justify-between" id="app-global-header">
+      <header className="sticky top-0 z-40 bg-white/90 backdrop-blur-md border-b border-orange-500/10 py-3 px-4 sm:px-6 flex items-center justify-between" id="app-global-header">
         <div className="flex items-center space-x-2">
-          <div className="w-10 h-10 bg-gradient-to-br from-blue-600 to-indigo-700 rounded-xl flex items-center justify-center shadow-lg shadow-blue-500/20">
-            <span className="font-bold text-white text-base italic">GI</span>
+          <div className="w-10 h-10 bg-gradient-to-br from-orange-500 to-amber-600 rounded-xl flex items-center justify-center shadow-md shadow-orange-500/20">
+            <span className="font-bold text-white text-base italic">iA</span>
           </div>
           <div>
-            <h1 className="font-display font-bold text-sm text-white tracking-widest uppercase">
-              GLOBAL <span className="text-blue-500 text-glow-blue font-extrabold">INVEST</span>
+            <h1 className="font-display font-bold text-sm text-neutral-900 tracking-wider">
+              iAgri <span className="text-orange-500 font-extrabold text-glow-orange animate-pulse">INVEST</span>
             </h1>
-            <span className="text-[9px] text-emerald-400 font-mono flex items-center uppercase tracking-wide">
-              <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-ping mr-1"></span>
+            <span className="text-[9px] text-emerald-600 font-mono flex items-center uppercase tracking-wide">
+              <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-ping mr-1"></span>
               Serveur Optimal
             </span>
           </div>
@@ -140,18 +140,18 @@ export default function App() {
 
         {/* Dynamic header stats widget */}
         <div className="flex items-center space-x-3 text-xs font-mono" id="app-header-auth-badge">
-          {loading && <RefreshCw className="h-3.5 w-3.5 text-blue-400 animate-spin" />}
+          {loading && <RefreshCw className="h-3.5 w-3.5 text-orange-500 animate-spin" />}
           
           <div className="hidden sm:block text-right">
-            <p className="text-[10px] text-slate-400 font-bold">{currentUser?.fullName}</p>
-            <p className="text-[9px] text-gray-500">{currentUser?.phone}</p>
+            <p className="text-[10px] text-neutral-800 font-bold">{currentUser?.fullName}</p>
+            <p className="text-[9px] text-[#71717a]">{currentUser?.phone}</p>
           </div>
 
           <button 
             id="btn-trigger-refresh-all"
             onClick={handleTriggerStateRefresh} 
             title="Actualiser les informations de mon compte"
-            className="p-1.5 bg-white/5 hover:bg-white/10 rounded-xl text-gray-400 hover:text-white transition-all cursor-pointer"
+            className="p-1.5 bg-neutral-100 hover:bg-neutral-200 rounded-xl text-neutral-600 hover:text-neutral-900 transition-all cursor-pointer"
           >
             <RefreshCw className="h-4 w-4" />
           </button>
@@ -176,6 +176,8 @@ export default function App() {
                 transactions={data.transactions} 
                 products={data.products}
                 onTriggerRefresh={handleTriggerStateRefresh}
+                onLogout={handleLogout}
+                onTabChange={setActiveTab}
               />
             )}
 
@@ -184,6 +186,7 @@ export default function App() {
                 products={data.products} 
                 user={data.user} 
                 onTriggerRefresh={handleTriggerStateRefresh}
+                activityProductsBlocked={data.activityProductsBlocked}
               />
             )}
 
@@ -202,6 +205,7 @@ export default function App() {
                 onTriggerRefresh={handleTriggerStateRefresh}
                 onLogout={handleLogout}
                 onAdminUnlock={() => {}}
+                onTabChange={setActiveTab}
               />
             )}
           </motion.div>
@@ -210,50 +214,50 @@ export default function App() {
 
       {/* Bottom Floating Banking Style Navigation Tab Bar */}
       <nav className="fixed bottom-4 left-4 right-4 z-50 max-w-md mx-auto" id="app-bottom-navbar">
-        <div className="bg-[#0d0d12]/90 border border-white/10 px-3 py-2 rounded-2xl flex justify-between items-center shadow-2xl backdrop-blur-md">
+        <div className="bg-white/95 border border-orange-500/10 px-3 py-2 rounded-2xl flex justify-between items-center shadow-xl shadow-orange-500/5 backdrop-blur-md">
           
           <button
             id="nav-tab-home"
             onClick={() => setActiveTab('home')}
             className={`flex flex-col items-center flex-1 py-1 text-center transition-colors cursor-pointer select-none ${
-              activeTab === 'home' ? 'text-blue-500 font-bold' : 'text-gray-400 hover:text-white'
+              activeTab === 'home' ? 'text-orange-500 font-bold' : 'text-neutral-500 hover:text-neutral-800'
             }`}
           >
             <Home className="h-5 w-5 mb-0.5 mx-auto" strokeWidth={activeTab === 'home' ? 2.5 : 2} />
-            <span className="text-[10px] tracking-tight">Accueil</span>
+            <span className="text-[10px] tracking-tight font-medium">Accueil</span>
           </button>
 
           <button
             id="nav-tab-products"
             onClick={() => setActiveTab('products')}
             className={`flex flex-col items-center flex-1 py-1 text-center transition-colors cursor-pointer select-none ${
-              activeTab === 'products' ? 'text-blue-500 font-bold' : 'text-gray-400 hover:text-white'
+              activeTab === 'products' ? 'text-orange-500 font-bold' : 'text-neutral-500 hover:text-neutral-800'
             }`}
           >
             <Compass className="h-5 w-5 mb-0.5 mx-auto" strokeWidth={activeTab === 'products' ? 2.5 : 2} />
-            <span className="text-[10px] tracking-tight">Produits</span>
+            <span className="text-[10px] tracking-tight font-medium">Produits</span>
           </button>
 
           <button
             id="nav-tab-referrals"
             onClick={() => setActiveTab('referrals')}
             className={`flex flex-col items-center flex-1 py-1 text-center transition-colors cursor-pointer select-none ${
-              activeTab === 'referrals' ? 'text-blue-500 font-bold' : 'text-gray-400 hover:text-white'
+              activeTab === 'referrals' ? 'text-orange-500 font-bold' : 'text-neutral-500 hover:text-neutral-800'
             }`}
           >
             <Users className="h-5 w-5 mb-0.5 mx-auto" strokeWidth={activeTab === 'referrals' ? 2.5 : 2} />
-            <span className="text-[10px] tracking-tight">Équipe</span>
+            <span className="text-[10px] tracking-tight font-medium">Équipe</span>
           </button>
 
           <button
             id="nav-tab-profile"
             onClick={() => setActiveTab('profile')}
             className={`flex flex-col items-center flex-1 py-1 text-center transition-colors cursor-pointer select-none ${
-              activeTab === 'profile' ? 'text-blue-500 font-bold' : 'text-gray-400 hover:text-white'
+              activeTab === 'profile' ? 'text-orange-500 font-bold' : 'text-neutral-500 hover:text-neutral-800'
             }`}
           >
             <User className="h-5 w-5 mb-0.5 mx-auto" strokeWidth={activeTab === 'profile' ? 2.5 : 2} />
-            <span className="text-[10px] tracking-tight">Profil</span>
+            <span className="text-[10px] tracking-tight font-medium">Profil</span>
           </button>
 
         </div>

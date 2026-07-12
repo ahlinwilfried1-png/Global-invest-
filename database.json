@@ -1,0 +1,231 @@
+{
+  "users": [
+    {
+      "id": "admin-global",
+      "fullName": "Admin Global",
+      "phone": "90220033",
+      "countryCode": "+228",
+      "password": "admin9022",
+      "referralCode": "AMB77",
+      "balance": 2500000,
+      "bonusReceived": 0,
+      "dailyEarnings": 0,
+      "totalEarnings": 0,
+      "referralsCount": 0,
+      "role": "admin",
+      "isBlocked": false,
+      "createdAt": "2026-06-25T08:00:00.000Z",
+      "whatsappNumber": "+22890220033"
+    },
+    {
+      "id": "admin-1",
+      "fullName": "Support iAgri",
+      "phone": "90000000",
+      "countryCode": "+228",
+      "password": "admin2026",
+      "referralCode": "ADMIN7",
+      "balance": 1000000,
+      "bonusReceived": 0,
+      "dailyEarnings": 0,
+      "totalEarnings": 0,
+      "referralsCount": 0,
+      "role": "admin",
+      "isBlocked": false,
+      "createdAt": "2026-06-12T08:02:54.847Z",
+      "whatsappNumber": "+22890000000"
+    },
+    {
+      "id": "admin-wili",
+      "fullName": "Wilfried Ahlin (Wili)",
+      "phone": "90990011",
+      "countryCode": "+228",
+      "password": "wili2026",
+      "referralCode": "WILI77",
+      "referredBy": "admin-1",
+      "balance": 1500000,
+      "bonusReceived": 0,
+      "dailyEarnings": 0,
+      "totalEarnings": 0,
+      "referralsCount": 0,
+      "role": "admin",
+      "isBlocked": false,
+      "createdAt": "2026-06-12T08:05:00.000Z",
+      "whatsappNumber": "+22890990011"
+    },
+    {
+      "id": "user-sample",
+      "fullName": "Kodjo Amégan",
+      "phone": "91234567",
+      "countryCode": "+228",
+      "password": "user2026",
+      "referralCode": "GOLD77",
+      "referredBy": "admin-1",
+      "balance": 5200,
+      "bonusReceived": 200,
+      "dailyEarnings": 1000,
+      "totalEarnings": 12000,
+      "referralsCount": 2,
+      "role": "user",
+      "isBlocked": false,
+      "createdAt": "2026-06-02T08:02:54.847Z",
+      "whatsappNumber": "+22891234567"
+    }
+  ],
+  "products": [
+    {
+      "id": "vip1",
+      "name": "Plan VIP 1",
+      "price": 5000,
+      "dailyRevenue": 1000,
+      "durationDays": 30,
+      "totalRevenue": 30000,
+      "badge": "Débutant",
+      "isActive": true
+    },
+    {
+      "id": "vip2",
+      "name": "Plan VIP 2",
+      "price": 10000,
+      "dailyRevenue": 2500,
+      "durationDays": 30,
+      "totalRevenue": 75000,
+      "badge": "Standard",
+      "isActive": true
+    },
+    {
+      "id": "vip3",
+      "name": "Plan VIP 3",
+      "price": 25000,
+      "dailyRevenue": 6500,
+      "durationDays": 30,
+      "totalRevenue": 195000,
+      "badge": "Silver",
+      "isActive": true
+    },
+    {
+      "id": "vip4",
+      "name": "Plan VIP 4",
+      "price": 50000,
+      "dailyRevenue": 14000,
+      "durationDays": 30,
+      "totalRevenue": 420000,
+      "badge": "Gold",
+      "isActive": true
+    },
+    {
+      "id": "vip5",
+      "name": "Plan VIP 5",
+      "price": 100000,
+      "dailyRevenue": 30000,
+      "durationDays": 30,
+      "totalRevenue": 900000,
+      "badge": "Platinum",
+      "isActive": true
+    },
+    {
+      "id": "vip6",
+      "name": "Plan VIP 6",
+      "price": 250000,
+      "dailyRevenue": 80000,
+      "durationDays": 30,
+      "totalRevenue": 2400000,
+      "badge": "Diamond",
+      "isActive": true
+    }
+  ],
+  "investments": [
+    {
+      "id": "inv-sample-1",
+      "userId": "user-sample",
+      "productId": "vip1",
+      "productName": "Plan VIP 1",
+      "price": 5000,
+      "dailyRevenue": 1000,
+      "purchasedAt": "2026-06-07T08:02:54.847Z",
+      "expiresAt": "2026-07-07T08:02:54.847Z",
+      "daysRemaining": 25,
+      "lastClaimedAt": "2026-06-11T20:02:54.847Z"
+    }
+  ],
+  "transactions": [
+    {
+      "id": "tx-1",
+      "userId": "user-sample",
+      "userPhone": "+22891234567",
+      "userFullName": "Kodjo Amégan",
+      "type": "deposit",
+      "amount": 5000,
+      "status": "approved",
+      "paymentMethod": "T-Money (+22891234567)",
+      "txHash": "TX-DEP5000-TOG",
+      "createdAt": "2026-06-06T08:02:54.847Z",
+      "details": "Dépôt initial de 5 000 FCFA"
+    },
+    {
+      "id": "tx-2",
+      "userId": "user-sample",
+      "userPhone": "+22891234567",
+      "userFullName": "Kodjo Amégan",
+      "type": "bonus_code",
+      "amount": 200,
+      "status": "completed",
+      "createdAt": "2026-06-03T08:02:54.847Z",
+      "details": "Bonus d'inscription de 200 FCFA"
+    }
+  ],
+  "bonusCodes": [
+    {
+      "id": "b1",
+      "code": "WELCOME200",
+      "amount": 200,
+      "maxUses": 1000,
+      "usedCount": 1,
+      "usedBy": [
+        "user-sample"
+      ],
+      "createdAt": "2026-06-12T08:02:54.847Z",
+      "isActive": true
+    },
+    {
+      "id": "b2",
+      "code": "BONUS2026",
+      "amount": 2000,
+      "maxUses": 50,
+      "usedCount": 0,
+      "usedBy": [],
+      "createdAt": "2026-06-12T08:02:54.847Z",
+      "isActive": true
+    }
+  ],
+  "notifications": [
+    {
+      "id": "notif-1",
+      "title": "🔥 Lancement Global Invest !",
+      "message": "Soyez les bienvenus sur la plateforme d'investissement numéro 1 de l'Afrique de l'Ouest. Obtenez 200 FCFA de bonus gratuit à l'inscription et commencez dès aujourd'hui !",
+      "type": "promo",
+      "createdAt": "2026-06-12T08:02:54.847Z",
+      "isActive": true
+    },
+    {
+      "id": "notif-2",
+      "title": "🛡️ Sécurité renforcée",
+      "message": "Vos transactions et données personnelles sont cryptées. Les dépôts et retraits manuels sont traités sous 15 minutes via T-Money, Wave, Flooz, MTN Mobile Money.",
+      "type": "info",
+      "createdAt": "2026-06-12T08:02:54.847Z",
+      "isActive": true
+    }
+  ],
+  "securityLogs": [
+    {
+      "id": "log-initial",
+      "adminId": "admin-1",
+      "adminName": "Support Global Invest",
+      "action": "init_system",
+      "category": "security",
+      "createdAt": "2026-06-12T08:02:54.847Z",
+      "details": "Initialisation du protocole de sécurité de Global Invest et protection cryptographique",
+      "severity": "info"
+    }
+  ],
+  "adminSecurityPin": "2026"
+}

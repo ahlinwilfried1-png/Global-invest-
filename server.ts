@@ -24,6 +24,7 @@ interface DatabaseSchema {
   notifications: GlobalNotification[];
   securityLogs?: SecurityLog[];
   adminSecurityPin?: string;
+  activityProductsBlocked?: boolean;
 }
 
 function loadDatabase(): DatabaseSchema {
@@ -31,10 +32,28 @@ function loadDatabase(): DatabaseSchema {
     const initialDb: DatabaseSchema = {
       users: [
         {
+          id: 'admin-global',
+          fullName: 'Admin Global',
+          phone: '90220033',
+          countryCode: '+228',
+          password: 'admin9022',
+          referralCode: 'AMB77',
+          balance: 2500000,
+          bonusReceived: 0,
+          dailyEarnings: 0,
+          totalEarnings: 0,
+          referralsCount: 0,
+          role: 'admin',
+          isBlocked: false,
+          createdAt: new Date().toISOString(),
+          whatsappNumber: '+22890220033'
+        },
+        {
           id: 'admin-1',
-          fullName: 'Support Global Invest',
+          fullName: 'Support iAgri',
           phone: '90000000',
           countryCode: '+228',
+          password: 'admin2026',
           referralCode: 'ADMIN7',
           balance: 1000000,
           bonusReceived: 0,
@@ -47,10 +66,29 @@ function loadDatabase(): DatabaseSchema {
           whatsappNumber: '+22890000000'
         },
         {
+          id: 'admin-wili',
+          fullName: 'Wilfried Ahlin (Wili)',
+          phone: '90990011',
+          countryCode: '+228',
+          password: 'wili2026',
+          referralCode: 'WILI77',
+          referredBy: 'admin-1',
+          balance: 1500000,
+          bonusReceived: 0,
+          dailyEarnings: 0,
+          totalEarnings: 0,
+          referralsCount: 0,
+          role: 'admin',
+          isBlocked: false,
+          createdAt: new Date().toISOString(),
+          whatsappNumber: '+22890990011'
+        },
+        {
           id: 'user-sample',
           fullName: 'Kodjo Amégan',
           phone: '91234567',
           countryCode: '+228',
+          password: 'user2026',
           referralCode: 'GOLD77',
           referredBy: 'admin-1',
           balance: 5200,
@@ -146,7 +184,8 @@ function loadDatabase(): DatabaseSchema {
           severity: 'info'
         }
       ],
-      adminSecurityPin: '2026'
+      adminSecurityPin: '2026',
+      activityProductsBlocked: false
     };
     fs.writeFileSync(DB_PATH, JSON.stringify(initialDb, null, 2), 'utf8');
     return initialDb;
@@ -171,6 +210,10 @@ function loadDatabase(): DatabaseSchema {
     }
     if (!parsed.adminSecurityPin) {
       parsed.adminSecurityPin = '2026';
+      fs.writeFileSync(DB_PATH, JSON.stringify(parsed, null, 2), 'utf8');
+    }
+    if (parsed.activityProductsBlocked === undefined) {
+      parsed.activityProductsBlocked = false;
       fs.writeFileSync(DB_PATH, JSON.stringify(parsed, null, 2), 'utf8');
     }
     return parsed;
@@ -518,7 +561,8 @@ app.get('/api/dashboard', (req, res) => {
       level2: level2Nodes,
       level3: level3Nodes,
       totalEarnings: affiliateCommissionsTotal
-    }
+    },
+    activityProductsBlocked: db.activityProductsBlocked || false
   };
 
   return res.json(dashboardData);
@@ -633,6 +677,55 @@ app.post('/api/transactions/create', (req, res) => {
   });
 });
 
+// PRIVATE ROUTE: DAILY CHECK-IN (POINTAGE)
+app.post('/api/daily-checkin', (req, res) => {
+  const authedUser = getAuthedUser(req);
+  if (!authedUser) return res.status(401).json({ error: "Non autorisé." });
+
+  const db = loadDatabase();
+  const user = db.users.find(u => u.id === authedUser.id)!;
+
+  // Scan user transactions for "Pointage quotidien" created today
+  const todayStr = new Date().toLocaleDateString('fr-FR');
+  const alreadyCheckedIn = db.transactions.some(tx => {
+    if (tx.userId !== user.id) return false;
+    if (tx.type !== 'bonus_code') return false;
+    if (!tx.details || !tx.details.includes('Pointage quotidien')) return false;
+    const txDateStr = new Date(tx.createdAt).toLocaleDateString('fr-FR');
+    return txDateStr === todayStr;
+  });
+
+  if (alreadyCheckedIn) {
+    return res.status(400).json({ error: "Vous avez déjà effectué votre pointage aujourd'hui. Revenez demain !" });
+  }
+
+  // Award check-in bonus, e.g., 150 FCFA
+  const bonusAmount = 150;
+  user.balance += bonusAmount;
+  user.bonusReceived += bonusAmount;
+
+  const checkinTx: Transaction = {
+    id: 'tx-checkin-' + Math.random().toString(36).substring(2, 9),
+    userId: user.id,
+    userPhone: user.countryCode + user.phone,
+    userFullName: user.fullName,
+    type: 'bonus_code',
+    amount: bonusAmount,
+    status: 'completed',
+    createdAt: new Date().toISOString(),
+    details: `Pointage quotidien du ${todayStr} (+150 FCFA)`
+  };
+
+  db.transactions.push(checkinTx);
+  saveDatabase(db);
+
+  return res.json({
+    success: true,
+    message: `Pointage validé avec succès ! +${bonusAmount} FCFA ont été crédités sur votre solde.`,
+    newBalance: user.balance
+  });
+});
+
 // PRIVATE ROUTE: INVEST / PURCHASE PRODUCT
 app.post('/api/products/invest', (req, res) => {
   const authedUser = getAuthedUser(req);
@@ -647,6 +740,10 @@ app.post('/api/products/invest', (req, res) => {
 
   if (!product) {
     return res.status(404).json({ error: "Produit VIP inexistant ou inactif." });
+  }
+
+  if (product.category === 'activity' && db.activityProductsBlocked) {
+    return res.status(400).json({ error: "Les produits d'activités sont temporairement fermés et suspendus par l'administration." });
   }
 
   if (user.balance < product.price) {
@@ -911,7 +1008,8 @@ app.get('/api/admin/stats', verifyAdmin, (req, res) => {
     depositsByDay,
     logs: (db.securityLogs || []).slice().reverse(),
     fraudAlerts,
-    adminSecurityPin: db.adminSecurityPin || '2026'
+    adminSecurityPin: db.adminSecurityPin || '2026',
+    activityProductsBlocked: db.activityProductsBlocked || false
   };
 
   return res.json(stats);
@@ -1125,7 +1223,7 @@ app.post('/api/admin/products/delete', verifyAdmin, (req, res) => {
 
 // ADMIN API: MANAGE VIP INVESTMENTS PLAN
 app.post('/api/admin/products/save', verifyAdmin, (req, res) => {
-  const { id, name, price, dailyRevenue, durationDays, badge, isActive } = req.body;
+  const { id, name, price, dailyRevenue, durationDays, badge, isActive, category } = req.body;
   if (!name || !price || !dailyRevenue || !durationDays) {
     return res.status(400).json({ error: "Paramètres de plan VIP invalides." });
   }
@@ -1146,9 +1244,10 @@ app.post('/api/admin/products/save', verifyAdmin, (req, res) => {
         durationDays: parseInt(durationDays),
         totalRevenue,
         badge: badge || 'VIP',
-        isActive: isActive !== undefined ? isActive : true
+        isActive: isActive !== undefined ? isActive : true,
+        category: category || db.products[existingIndex].category || 'simple'
       };
-      logAdminAction(admin, 'edit_product', 'product', `Mis à jour des paramètres du plan VIP existent : ${name} (Prix : ${price} FCFA, Revenu : ${dailyRevenue} FCFA / Jour)`, 'medium');
+      logAdminAction(admin, 'edit_product', 'product', `Mis à jour des paramètres du plan VIP existent : ${name} (Prix : ${price} FCFA, Revenu : ${dailyRevenue} FCFA / Jour, Catégorie : ${category || 'simple'})`, 'medium');
     }
   } else {
     // Add new
@@ -1160,10 +1259,11 @@ app.post('/api/admin/products/save', verifyAdmin, (req, res) => {
       durationDays: parseInt(durationDays),
       totalRevenue,
       badge: badge || 'VIP',
-      isActive: true
+      isActive: true,
+      category: category || 'simple'
     };
     db.products.push(newProd);
-    logAdminAction(admin, 'add_product', 'product', `Ajout d'un nouveau plan d'investissement catalogue : ${name} (Tarif : ${price} FCFA, Revenu quotidien : ${dailyRevenue} FCFA)`, 'medium');
+    logAdminAction(admin, 'add_product', 'product', `Ajout d'un nouveau plan d'investissement catalogue : ${name} (Tarif : ${price} FCFA, Revenu quotidien : ${dailyRevenue} FCFA, Catégorie : ${category || 'simple'})`, 'medium');
   }
 
   saveDatabase(db);
@@ -1250,6 +1350,22 @@ app.post('/api/admin/security/update-pin', verifyAdmin, (req, res) => {
 
   logAdminAction(admin, 'update_pin', 'security', `Changement réussi du code PIN secret de contrôle administratif`, 'critical');
   return res.json({ success: true, message: "Le code PIN administratif de sécurité a été modifié avec succès." });
+});
+
+// ADMIN API: TOGGLE ACTIVITY PRODUCTS BLOCK / OPEN
+app.post('/api/admin/settings/toggle-activities', verifyAdmin, (req, res) => {
+  const admin = getAuthedUser(req)!;
+  const db = loadDatabase();
+  
+  db.activityProductsBlocked = !db.activityProductsBlocked;
+  saveDatabase(db);
+  
+  logAdminAction(admin, 'toggle_activities', 'security', `Changement de statut des produits d'activités : ${db.activityProductsBlocked ? 'BLOQUÉS' : 'OUVERTS'}`, 'high');
+  return res.json({ 
+    success: true, 
+    activityProductsBlocked: db.activityProductsBlocked, 
+    message: `Les produits d'activités sont désormais ${db.activityProductsBlocked ? 'BLOQUÉS' : 'OUVERTS'} pour tous les utilisateurs.` 
+  });
 });
 
 // ADMIN API: SEND GLOBAL NOTIFICATION
